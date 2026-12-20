@@ -527,7 +527,7 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
   ['ppProgramme','ppSemester','ppExamType','ppSession'].forEach(id=>document.getElementById(id).onchange=()=>{ppSelectedKey='';ppLimit=60;ppPaperLimit=50;renderPastPapers()});
   document.getElementById('ppClear').onclick=ppClearFilters;
   function renderDepartmentList(type){const list=document.querySelector(`[data-list="${type}"]`),status=document.querySelector(`[data-status="${type}"]`);if(!list||!status)return;const depts=departments[type],total=stats(store[type]),unit=total.exams?`${total.exams} exams`:`${total.sections} sections`;status.textContent=depts.length?`${depts.length} dept${depts.length===1?'':'s'} · ${unit}`:'Not uploaded';status.className=depts.length?'status ready':'status empty-status';list.innerHTML=depts.map((dept,i)=>{const s=stats(dept.data),detail=s.exams?`${s.exams} exams`:`${s.sections} sections · ${s.sessions} sessions`;return`<div class="department-item"><strong>${escapeHTML(dept.label)}</strong><small>${detail} · ${escapeHTML(dept.fileName)}</small><button data-remove-dept="${type}:${i}" aria-label="Remove ${escapeHTML(dept.label)}">Remove</button></div>`}).join('');const conflicts=Object.entries(store[type].conflicts||{});if(conflicts.length){const shown=conflicts.slice(0,6).map(([code,info])=>`${escapeHTML(code)} → <b>${escapeHTML(info.winner)}</b>`).join('<br>');list.insertAdjacentHTML('beforeend',`<div class="conflict-note"><b>${conflicts.length} section conflict${conflicts.length===1?'':'s'}</b><br>${shown}${conflicts.length>6?`<br>+${conflicts.length-6} more`:''}<br>Most recently uploaded department provides the listed section.</div>`)}list.querySelectorAll('[data-remove-dept]').forEach(btn=>btn.onclick=()=>{const [slot,index]=btn.dataset.removeDept.split(':'),removed=departments[slot].splice(+index,1)[0];rebuildType(slot);persistUploads();if(slot==='semester')populatePrograms();renderSchedule();renderPastPapers();const flash=document.getElementById('adminFlash');flash.className='flash show ok';flash.textContent=`${removed.label} was removed from ${slot==='semester'?'the semester timetable':slot==='mid1'?'Mid 1':slot==='mid2'?'Mid 2':'Finals'} for this session.`})}
-  function showView(id){if(id==='admin'&&!adminSession){showAdminLogin();return false}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='free-rooms')renderFreeRooms();if(id==='past-papers')renderPastPapers();window.scrollTo(0,0);return true}
+  function showView(id){if(id==='admin'&&!adminSession){showAdminLogin();return false}document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===id));if(id==='free-rooms')renderFreeRooms();if(id==='past-papers')renderPastPapers();try{localStorage.setItem('flex_view',id);history.replaceState(null,'','#'+id)}catch(e){}window.scrollTo(0,0);return true}
   document.querySelectorAll('.nav-btn').forEach(b=>b.onclick=()=>showView(b.dataset.view));
   document.getElementById('adminLoginForm').onsubmit=async event=>{event.preventDefault();const name=document.getElementById('adminName').value.trim(),passwordInput=document.getElementById('adminPassword'),password=passwordInput.value,error=document.getElementById('adminLoginError'),submit=document.getElementById('adminLoginSubmit');if(!name||!password){error.textContent='Enter both name and password.';return}submit.disabled=true;error.textContent='';try{const digest=(await sha256(password)).toLowerCase(),account=adminAccounts.find(item=>item.name.toLowerCase()===name.toLowerCase()),target=account?account.passHash:'0'.repeat(64),valid=constantTimeEqual(digest,target);if(!account||!valid){error.textContent='The name or password is incorrect.';passwordInput.value='';passwordInput.focus();return}writeAdminSession(account);closeAdminLogin();document.getElementById('adminLoginForm').reset();showView('admin')}catch(hashError){error.textContent='Sign-in could not be checked. Please try again.'}finally{submit.disabled=false}};
   document.getElementById('adminLoginClose').onclick=closeAdminLogin;document.getElementById('adminModal').onclick=event=>{if(event.target.id==='adminModal')closeAdminLogin()};document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!document.getElementById('adminModal').hidden)closeAdminLogin()});document.getElementById('adminLogout').onclick=()=>{clearAdminSession();showView('timetable')};
@@ -636,6 +636,21 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
    .then(function(d){msg.textContent=d.ok?'Received. It will appear in its section after verification. Thank you!':('Could not upload: '+(d.error||'try again'))})
    .catch(function(){msg.textContent='Upload failed. Check your internet and try again.'});
  };
+})();
+</script>
+
+<script>
+(function(){
+  var saved='';
+  try{saved=(location.hash||'').slice(1)||localStorage.getItem('flex_view')||''}catch(e){}
+  if(saved&&saved!=='timetable'&&saved!=='admin'&&document.getElementById(saved)){
+    var tries=0;
+    var iv=setInterval(function(){
+      tries++;
+      if(typeof showView==='function'){showView(saved);clearInterval(iv)}
+      else if(tries>40)clearInterval(iv);
+    },100);
+  }
 })();
 </script>
 </body>
