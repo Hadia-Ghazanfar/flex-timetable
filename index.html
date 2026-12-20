@@ -65,9 +65,9 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
     .pp-inline-detail{grid-column:1/-1;min-width:0}
     .pp-section-head{margin:18px 0 8px;font-size:14px;color:var(--blue-dark);border-bottom:2px solid var(--line);padding-bottom:6px}
     .pp-section-head:first-child{margin-top:4px}
-    .pp-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
-    .pp-tabs button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
-    .pp-tabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
+    .pp-exam-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+    .pp-exam-tabs button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+    .pp-exam-tabs button.active{background:var(--blue);border-color:var(--blue);color:#fff}
     .pp-open{flex:0 0 auto;background:var(--blue);color:white;border:0;border-radius:7px;padding:9px 14px;font-weight:800;font-size:12px;cursor:pointer}
     .pp-viewer{position:fixed;inset:0;z-index:120;background:rgba(8,20,35,.72);display:flex;flex-direction:column}
     .pp-viewer[hidden]{display:none}
@@ -503,7 +503,7 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
           });
           list.innerHTML='';
           const keys=[...order,'Other'].filter(k=>groups[k]);
-          const tabs=document.createElement('div');tabs.className='pp-tabs';
+          const tabs=document.createElement('div');tabs.className='pp-exam-tabs';
           const labelOf=k=>k==='Final'?'Finals':k==='Quiz'?'Quizzes':k;
           let active=keys[0];
           const show=key=>{active=key;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.k===key));[...list.querySelectorAll('.pp-paper')].forEach(r=>r.style.display=r.dataset.group===key?'':'none')};
