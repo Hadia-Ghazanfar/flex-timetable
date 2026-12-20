@@ -61,6 +61,10 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
     @media print{.pp-banner,.pp-tabs,.pp-filters,.pp-more,.pp-close{display:none!important}}
     @media print{.sidebar,.topbar,.page-head,.filters,.tabs,.subtabs,.mobile-nav,.download-btn{display:none!important}.app{display:block}.content{padding:0}.schedule{border:0;box-shadow:none}.view:not(.active){display:none!important}}
 
+
+    .pp-inline-detail{grid-column:1/-1;min-width:0}
+    .pp-section-head{margin:18px 0 8px;font-size:14px;color:var(--blue-dark);border-bottom:2px solid var(--line);padding-bottom:6px}
+    .pp-section-head:first-child{margin-top:4px}
     .pp-open{flex:0 0 auto;background:var(--blue);color:white;border:0;border-radius:7px;padding:9px 14px;font-weight:800;font-size:12px;cursor:pointer}
     .pp-viewer{position:fixed;inset:0;z-index:120;background:rgba(8,20,35,.72);display:flex;flex-direction:column}
     .pp-viewer[hidden]{display:none}
@@ -463,7 +467,7 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
       const cappedPapers=shownPapers.slice(0,ppPaperLimit);
       detailBox.innerHTML=`<article class="panel pp-detail" id="ppDetailPanel"><div class="pp-detail-head"><div><span class="pp-code">${escapeHTML(selected.code||'Code not in loaded data')}</span><h2 tabindex="-1" id="ppDetailTitle">${escapeHTML(selected.title)}</h2>${selected.aliases.length?`<div class="pp-alias">Also listed as: ${selected.aliases.map(escapeHTML).join(' · ')}</div>`:''}</div><button class="pp-close" id="ppClose" type="button">Close</button></div><div class="pp-chips">${ppOfferingChips(selected)}</div>${shownPapers.length?`<div class="pp-papers">${cappedPapers.map(paper=>{const meta=[paper.fileType?String(paper.fileType).toUpperCase():'',paper.hasSolution?'With solution':''].filter(Boolean).join(' · ');return`<div class="pp-paper"><div class="pp-paper-main"><b>${escapeHTML(ppExamType(paper.examType)||'Past paper')} · ${escapeHTML(ppSessionLabel(paper))}</b>${paper.title?`<span class="pp-paper-title">${escapeHTML(paper.title)}</span>`:''}${meta?`<small>${escapeHTML(meta)}</small>`:''}</div><div class="pp-paper-actions"><button type="button" class="pp-open" data-pp-open="${escapeHTML(paper.id)}">Open paper</button></div></div>`}).join('')}</div>${shownPapers.length>cappedPapers.length?`<button type="button" class="pp-more" id="ppMorePapers">Show more papers (${cappedPapers.length} of ${shownPapers.length})</button>`:''}`:`<div class="pp-empty"><h3>${totalPapers.length?'No papers match the current filters':'No past papers for this course yet'}</h3><p>${totalPapers.length?'This course has '+totalPapers.length+' paper'+(totalPapers.length===1?'':'s')+' in the library, but none match the current filters. Try clearing the programme, semester, exam type or session filter.':'This course is not in the past-paper library yet. Papers will appear here when they are added.'}</p>${totalPapers.length&&hasFilters?'<button type="button" data-pp-clear>Clear filters</button>':''}</div>`}</article>`;
       document.getElementById('ppClose').onclick=()=>{ppSelectedKey='';ppPaperLimit=50;renderPastPapers()};
-      detailBox.querySelectorAll('[data-pp-open]').forEach(btn=>btn.onclick=()=>{const paper=PAST_PAPERS.find(p=>p.id===btn.dataset.ppOpen);if(paper)ppOpenPaper(paper)});
+      document.querySelectorAll('[data-pp-open]').forEach(btn=>btn.onclick=()=>{const paper=PAST_PAPERS.find(p=>p.id===btn.dataset.ppOpen);if(paper)ppOpenPaper(paper)});
       const morePapers=document.getElementById('ppMorePapers');
       if(morePapers)morePapers.onclick=()=>{ppPaperLimit+=50;renderPastPapers();const next=document.getElementById('ppMorePapers');if(next)next.focus({preventScroll:true})};
     }else detailBox.innerHTML='';
@@ -474,9 +478,43 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
     }else{
       const shown=results.slice(0,ppLimit);
       resultsBox.innerHTML=`<div class="pp-grid">${shown.map(({course,totalPapers})=>`<button type="button" class="pp-card ${course.key===ppSelectedKey?'selected':''}" data-pp-course="${escapeHTML(course.key)}" aria-pressed="${course.key===ppSelectedKey}"><span class="pp-code">${escapeHTML(course.code||'Code not in loaded data')}</span><span class="pp-title">${escapeHTML(course.title)}</span>${course.aliases.length?`<span class="pp-alias">Also: ${course.aliases.slice(0,2).map(escapeHTML).join(' · ')}</span>`:''}<span class="pp-chips">${ppOfferingChips(course)}</span><span class="pp-badge ${totalPapers.length?'has':''}">${totalPapers.length?totalPapers.length+' past paper'+(totalPapers.length===1?'':'s'):'No papers yet'}</span><span class="pp-view">View papers</span></button>`).join('')}</div>${results.length>shown.length?`<button type="button" class="pp-more" id="ppMore">Show more courses (${shown.length} of ${results.length})</button>`:''}`;
-      resultsBox.querySelectorAll('[data-pp-course]').forEach(card=>card.onclick=()=>{ppSelectedKey=card.dataset.ppCourse;ppPaperLimit=50;renderPastPapers();const title=document.getElementById('ppDetailTitle'),panel=document.getElementById('ppDetailPanel');if(panel)panel.scrollIntoView({block:'start'});if(title)title.focus({preventScroll:true})});
+      resultsBox.querySelectorAll('[data-pp-course]').forEach(card=>card.onclick=()=>{ppSelectedKey=card.dataset.ppCourse;ppPaperLimit=50;renderPastPapers();card.scrollIntoView({block:'nearest'})});
       const more=document.getElementById('ppMore');
       if(more)more.onclick=()=>{ppLimit+=60;renderPastPapers()};
+      // Move detail panel inline, right after the selected course card
+      const selCard=document.querySelector('.pp-card.selected');
+      if(selCard&&detailBox.innerHTML){
+        const holder=document.createElement('div');
+        holder.className='pp-inline-detail';
+        holder.innerHTML=detailBox.innerHTML;
+        detailBox.innerHTML='';
+        selCard.after(holder);
+        const list=holder.querySelector('.pp-papers');
+        if(list){
+          const order=['Final','Mid 1','Mid 2','Quiz','Sessional'];
+          const groups={};
+          [...list.querySelectorAll('.pp-paper')].forEach(row=>{
+            const label=(row.querySelector('b')?.textContent||'').split('·')[0].trim();
+            const key=order.includes(label)?label:'Other';
+            (groups[key]=groups[key]||[]).push(row);
+          });
+          list.innerHTML='';
+          [...order,'Other'].forEach(key=>{
+            if(!groups[key])return;
+            const head=document.createElement('h3');
+            head.className='pp-section-head';
+            head.textContent=(key==='Final'?'Finals':key==='Quiz'?'Quizzes':key)+' ('+groups[key].length+')';
+            list.appendChild(head);
+            groups[key].forEach(row=>list.appendChild(row));
+          });
+        }
+        const closeBtn=holder.querySelector('#ppClose');
+        if(closeBtn)closeBtn.onclick=()=>{ppSelectedKey='';ppPaperLimit=50;renderPastPapers()};
+        holder.querySelectorAll('[data-pp-open]').forEach(btn=>btn.onclick=()=>{const paper=PAST_PAPERS.find(p=>p.id===btn.dataset.ppOpen);if(paper)ppOpenPaper(paper)});
+        const moreBtn=holder.querySelector('#ppMorePapers');
+        if(moreBtn)moreBtn.onclick=()=>{ppPaperLimit+=50;renderPastPapers()};
+      }
+
     }
     document.querySelectorAll('[data-pp-clear]').forEach(button=>button.onclick=ppClearFilters);
   }
