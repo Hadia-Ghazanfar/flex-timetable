@@ -1,0 +1,1 @@
+{"headers":[{"headers":[{"key":"Cache-Control","value":"public, max-age=300"}],"source":"/papers-index.json"}],"rewrites":[{"destination":"https://pub-feda8534439a4a1e9223de33e1825cde.r2.dev/:path*","source":"/papers/:path*"}]}
