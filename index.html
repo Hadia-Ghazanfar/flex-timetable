@@ -574,5 +574,69 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
     }
   });
 </script>
+
+<style>
+.pp-upload-btn{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 16px;font-weight:800;font-size:13px;cursor:pointer;margin-top:10px}
+.pp-up-modal{position:fixed;inset:0;z-index:130;background:rgba(8,20,35,.72);display:flex;align-items:center;justify-content:center;padding:16px}
+.pp-up-modal[hidden]{display:none}
+.pp-up-card{background:var(--surface);color:inherit;border-radius:14px;padding:20px;max-width:440px;width:100%;max-height:92vh;overflow:auto}
+.pp-up-card h2{margin:0 0 4px;font-size:18px}
+.pp-up-card p{margin:0 0 14px;color:var(--muted);font-size:13px}
+.pp-up-card label{display:block;font-size:12px;font-weight:700;margin:10px 0 4px}
+.pp-up-card input,.pp-up-card select{width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font-size:14px}
+.pp-up-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pp-up-actions{display:flex;gap:8px;margin-top:16px}
+.pp-up-actions button{flex:1;border-radius:8px;padding:11px;font-weight:800;cursor:pointer;border:1px solid var(--line);background:transparent;color:inherit}
+.pp-up-actions .primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+#ppUpMsg{font-size:13px;margin-top:12px;min-height:18px}
+</style>
+<div id="ppUpModal" class="pp-up-modal" hidden>
+ <div class="pp-up-card">
+  <h2>Upload a past paper</h2>
+  <p>Your paper will not open directly. It is verified first (duplicate + course code check), then added to its section.</p>
+  <label>Course code (e.g. CS2012)</label><input id="ppUpCode" placeholder="CS2012">
+  <label>Course name</label><input id="ppUpTitle" placeholder="Object Oriented Programming">
+  <div class="pp-up-row">
+   <div><label>Exam type</label><select id="ppUpExam"><option>Final</option><option>Mid 1</option><option>Mid 2</option><option>Quiz</option><option>Sessional</option></select></div>
+   <div><label>Session</label><select id="ppUpSession"><option>Fall</option><option>Spring</option><option>Summer</option></select></div>
+  </div>
+  <div class="pp-up-row">
+   <div><label>Year</label><input id="ppUpYear" inputmode="numeric" placeholder="2025"></div>
+   <div><label>Your name (optional)</label><input id="ppUpName"></div>
+  </div>
+  <label>Paper file (PDF or image, max 25 MB)</label><input id="ppUpFile" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,.doc">
+  <div class="pp-up-actions"><button type="button" id="ppUpCancel">Cancel</button><button type="button" class="primary" id="ppUpSend">Upload for verification</button></div>
+  <div id="ppUpMsg"></div>
+ </div>
+</div>
+<script>
+(function(){
+ var banner=document.getElementById('ppBannerCount');
+ if(banner&&banner.parentElement){
+  var b=document.createElement('button');b.type='button';b.className='pp-upload-btn';b.textContent='Upload a paper';
+  b.onclick=function(){document.getElementById('ppUpModal').hidden=false};
+  banner.parentElement.appendChild(document.createElement('br'));banner.parentElement.appendChild(b);
+ }
+ var modal=document.getElementById('ppUpModal'),msg=document.getElementById('ppUpMsg');
+ document.getElementById('ppUpCancel').onclick=function(){modal.hidden=true};
+ document.getElementById('ppUpSend').onclick=function(){
+  var f=document.getElementById('ppUpFile').files[0];
+  if(!f){msg.textContent='Please choose the paper file.';return}
+  var fd=new FormData();
+  fd.append('file',f);
+  fd.append('courseCode',document.getElementById('ppUpCode').value.trim());
+  fd.append('courseTitle',document.getElementById('ppUpTitle').value.trim());
+  fd.append('examType',document.getElementById('ppUpExam').value);
+  fd.append('session',document.getElementById('ppUpSession').value);
+  fd.append('year',document.getElementById('ppUpYear').value.trim());
+  fd.append('uploaderName',document.getElementById('ppUpName').value.trim());
+  msg.textContent='Uploading...';
+  fetch('https://flex-papers-upload.flexpapers.workers.dev/',{method:'POST',body:fd})
+   .then(function(r){return r.json()})
+   .then(function(d){msg.textContent=d.ok?'Received. It will appear in its section after verification. Thank you!':('Could not upload: '+(d.error||'try again'))})
+   .catch(function(){msg.textContent='Upload failed. Check your internet and try again.'});
+ };
+})();
+</script>
 </body>
 </html>
