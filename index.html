@@ -295,8 +295,16 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
     return n(c.paper)+' past papers · '+n(c.notes+c.lab)+' notes & lab · '+n(c.book)+' books in the library';
   }
   function ppLoadPapers(){
-    fetch('papers-index.json').then(r=>r.json()).then(list=>{
-      PAST_PAPERS=Array.isArray(list)?list:[];
+    // Static library + auto-verified student additions (Hadia 2026-12-21).
+    // Additions fetch failure must never break the library.
+    const additions=fetch('papers/verified/additions.json?t='+Date.now())
+      .then(r=>r.ok?r.json():[]).catch(()=>[]);
+    Promise.all([fetch('papers-index.json').then(r=>r.json()),additions]).then(([list,extra])=>{
+      const base=Array.isArray(list)?list:[];
+      const seen=new Set(base.flatMap(p=>[p.id,p.hostedPath]));
+      const merged=base.concat((Array.isArray(extra)?extra:[])
+        .filter(p=>p&&p.hostedPath&&!seen.has(p.id)&&!seen.has(p.hostedPath)));
+      PAST_PAPERS=merged;
       ppCatalogueCache=null;
       const banner=document.getElementById('ppBannerCount');
       if(banner)banner.textContent=ppCountsLabel();
@@ -640,11 +648,11 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
 <div id="ppUpModal" class="pp-up-modal" hidden>
  <div class="pp-up-card">
   <h2>Upload a past paper</h2>
-  <p>Your paper will not open directly. It is verified first (duplicate + course code check), then added to its section.</p>
+  <p>Your paper is checked automatically — the paper itself is read (course code, exam, session), duplicates are rejected, and clear papers are added to their section.</p>
   <label>Course code (e.g. CS2012)</label><input id="ppUpCode" placeholder="CS2012">
   <label>Course name</label><input id="ppUpTitle" placeholder="Object Oriented Programming">
   <div class="pp-up-row">
-   <div><label>Exam type</label><select id="ppUpExam"><option>Final</option><option>Mid 1</option><option>Mid 2</option><option>Quiz</option></select></div>
+   <div><label>Exam type</label><select id="ppUpExam"><option>Final</option><option>Mid 1</option><option>Mid 2</option><option>Quiz</option><option>Other</option></select></div>
    <div><label>Session</label><select id="ppUpSession"><option>Fall</option><option>Spring</option><option>Summer</option></select></div>
   </div>
   <div class="pp-up-row">
@@ -680,7 +688,7 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
   msg.textContent='Uploading...';
   fetch('https://flex-papers-upload.flexpapers.workers.dev/',{method:'POST',body:fd})
    .then(function(r){return r.json()})
-   .then(function(d){msg.textContent=d.ok?'Received. It will appear in its section after verification. Thank you!':('Could not upload: '+(d.error||'try again'))})
+   .then(function(d){msg.textContent=d.ok?(d.message||'Received. It will appear in its section after automatic verification. Thank you!'):(d.duplicate?d.error:('Could not upload: '+(d.error||'try again')))})
    .catch(function(){msg.textContent='Upload failed. Check your internet and try again.'});
  };
 })();
