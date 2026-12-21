@@ -96,13 +96,13 @@ function parseHeader(text, courses) {
 async function extractText(buf, ext) {
   if (ext === 'pdf') {
     try {
-      const { extractText: unpdfExtract, getDocumentProxy } = require('unpdf');
+      const { extractText: unpdfExtract, getDocumentProxy } = await import('unpdf');
       const pdf = await getDocumentProxy(new Uint8Array(buf));
       const { text } = await unpdfExtract(pdf, { mergePages: false });
       const joined = (Array.isArray(text) ? text.slice(0, 2) : [text]).join('\n');
       if (joined.replace(/\s/g, '').length >= 120) return { text: joined, method: 'pdf-text' };
       return { text: joined, method: 'pdf-text-short' }; // scanned PDF: no OCR renderer here
-    } catch (e) { return { text: '', method: 'pdf-failed' }; }
+    } catch (e) { return { text: '', method: 'pdf-failed', error: String(e && e.message || e) }; }
   }
   if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
     const sharp = require('sharp');
@@ -213,7 +213,7 @@ async function review(id, fileKey, meta) {
 
   const fname = meta.originalName || fileKey.split('/').pop();
   const ext = (fname.split('.').pop() || '').toLowerCase();
-  const { text, method } = await extractText(buf, ext);
+  const { text, method, error: textError } = await extractText(buf, ext);
   const paper = parseHeader(text, courses);
 
   const enteredCode = String(meta.courseCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -254,7 +254,7 @@ async function review(id, fileKey, meta) {
 
   if (reasons.length) {
     return { status: 'doubtful', sha256, reason: reasons.join('; '), paper,
-             entered: pickEntered(meta), textMethod: method };
+             entered: pickEntered(meta), textMethod: method, textError };
   }
 
   // Clear: prepare publishable file (images -> CamScan PDF)
@@ -282,7 +282,7 @@ async function review(id, fileKey, meta) {
     publishedAt: new Date().toISOString(),
     size: pdfBase64 ? Buffer.byteLength(pdfBase64, 'base64') : buf.length,
   };
-  return { status: 'publish', sha256, entry, safeName: safe, pdfBase64, paper, corrections, textMethod: method };
+  return { status: 'publish', sha256, entry, safeName: safe, pdfBase64, paper, corrections, textMethod: method, textError };
 }
 
 function pickEntered(meta) {
