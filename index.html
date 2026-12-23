@@ -140,7 +140,7 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
         <div class="page-head"><div><h1>Past Papers</h1><p>Find papers by course — search any course code or name, whichever class you are in now.</p></div><span class="semester-tag">Course library</span></div>
         <div class="pp-banner"><svg fill="none" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b id="ppBannerCount">Past papers, notes and books in the library</b>Search any course code or name, then open a paper, notes or book right here on this website — no redirects. Courses without papers yet say so on their card.</div></div>
         <div class="pp-tabs" role="group" aria-label="Past papers course scope">
-          <button type="button" class="active" data-pp-mode="all" aria-pressed="true">All courses<small>Search every course, including repeats</small></button>
+          <button type="button" class="active" data-pp-mode="all" aria-pressed="true">All courses<small>Every department of the whole university</small></button>
           <button type="button" data-pp-mode="mine" aria-pressed="false">My courses<small id="ppMyLabel">Your selected class</small></button>
         </div>
         <div class="panel pp-filters">
@@ -483,7 +483,7 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
         &&(!(filters.examType||filters.session)||papers.length>0));
     if(filters.query)results.sort((a,b)=>a.rank-b.rank||a.course.title.localeCompare(b.course.title));
     else if(ppMode==='all')results.sort((a,b)=>a.course.title.localeCompare(b.course.title)||a.course.code.localeCompare(b.course.code));
-    document.getElementById('ppSummary').innerHTML=`<span><strong>${results.length}</strong> course${results.length===1?'':'s'} ${ppMode==='mine'?'in '+escapeHTML(currentKey()):'in the catalogue'}</span><span>${ppCountsLabel()}</span>`;
+    document.getElementById('ppSummary').innerHTML=`<span><strong>${results.length}</strong> course${results.length===1?'':'s'} ${ppMode==='mine'?'in '+escapeHTML(currentKey()):'in All Courses (every department)'}</span><span>${ppCountsLabel()}</span>`;
     const selected=catalogue.byKey.get(ppSelectedKey);
     if(ppSelectedKey&&!selected)ppSelectedKey='';
     const detailBox=document.getElementById('ppDetail');
@@ -572,6 +572,8 @@ window.COURSE_CODE_MAP={"title_to_codes":{"introductiontofinancialaccounting":["
         holder.querySelectorAll('[data-pp-open]').forEach(btn=>btn.onclick=()=>{const paper=PAST_PAPERS.find(p=>p.id===btn.dataset.ppOpen);if(paper)ppOpenPaper(paper)});
         const moreBtn=holder.querySelector('#ppMorePapers');
         if(moreBtn)moreBtn.onclick=()=>{ppPaperLimit+=50;renderPastPapers()};
+        const emptyBox=holder.querySelector('.pp-empty');
+        if(emptyBox&&selected&&!holder.querySelector('[data-pp-upload-course]')){const up=document.createElement('button');up.type='button';up.className='pp-upload-btn';up.dataset.ppUploadCourse='1';up.textContent='Upload a paper for this course';up.onclick=()=>{const c=document.getElementById('ppUpCode'),t=document.getElementById('ppUpTitle'),m=document.getElementById('ppUpModal');if(c)c.value=selected.code||'';if(t)t.value=selected.title||'';if(m)m.hidden=false};emptyBox.appendChild(up)}
       }
 
     }
@@ -766,9 +768,9 @@ body.flex-no-setup .content{visibility:hidden}
    sec.dispatchEvent(new Event('change',{bubbles:true}));
    ensureOption(batch,sel.batch);batch.value=sel.batch;
    batch.dispatchEvent(new Event('change',{bubbles:true}));
-   var ppP=document.getElementById('ppProgramme'),ppS=document.getElementById('ppSemester');
-   if(ppP){ensureOption(ppP,sel.programme);ppP.value=sel.programme}
-   if(ppS){ensureOption(ppS,sel.semester);ppS.value=sel.semester}
+   // Do NOT preset Past Papers programme/semester filters from setup:
+   // All Courses must show every department of the whole university
+   // (Hadia 2026-12-23); My Courses already scopes to the selected class.
    var load=document.getElementById('loadSchedule');if(load)load.click();
    if(window.renderPastPapers)renderPastPapers();
  }
@@ -786,6 +788,16 @@ body.flex-no-setup .content{visibility:hidden}
  if(sel&&sel.programme){apply(sel)}
  else{document.body.classList.add('flex-no-setup');openSetup();
    var side=document.getElementById('side-section');if(side)side.textContent='Set up your class';}
+})();
+</script>
+
+<script>
+(function(){
+  var btn=document.querySelector('[data-pp-mode="all"]');
+  if(btn)btn.addEventListener('click',function(){
+    var p=document.getElementById('ppProgramme'),s=document.getElementById('ppSemester');
+    if(p)p.value='';if(s)s.value='';
+  },true);
 })();
 </script>
 </body>
